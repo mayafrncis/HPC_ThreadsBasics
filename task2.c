@@ -24,6 +24,11 @@ void* worker(void *args) {
 
 int main() {
 	int *arr = (int *) malloc(ARR_SIZE * sizeof(int));
+	if (arr == NULL) {
+		perror("Malloc failed");
+		return 1;
+	}
+
 	for (int i = 0; i < ARR_SIZE; i++) {
 		arr[i] = (rand() % 100) + 1;
 	}
@@ -41,6 +46,9 @@ int main() {
 		data[i].end = (i == THREAD_COUNT - 1)? ARR_SIZE : i  * chunk + chunk;
 		if (pthread_create(&threads[i], NULL, worker, (void*)&data[i]) != 0) {
 			perror("Thread creation");
+			for (int j = 0; j < i; j++) {
+				pthread_join(threads[j], NULL);
+			}
 			free(arr);
 			return 1;
 		}

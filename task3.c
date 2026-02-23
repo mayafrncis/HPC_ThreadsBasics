@@ -10,6 +10,7 @@ typedef struct {
 	int start;
 	int end;
 	int *arr;
+	int partial_max;
 } thread_data;
 
 void* worker(void *args) {
@@ -20,11 +21,16 @@ void* worker(void *args) {
 			max = data->arr[i];
 		}
 	}
-	return (void *) max;
+	data->partial_max = max;
+	return NULL;
 }
 
 int main() {
 	int *arr = (int *) malloc(ARR_SIZE * sizeof(int));
+	if (arr == NULL) {
+		perror("Malloc failed");
+		return 1;
+	}
 	for (int i = 0; i < ARR_SIZE; i++) {
 		arr[i] = (rand() % 1000000) + 1;
 	}
@@ -42,16 +48,18 @@ int main() {
 		data[i].end = (i == THREAD_COUNT - 1)? ARR_SIZE : i  * chunk + chunk;
 		if (pthread_create(&threads[i], NULL, worker, (void*)&data[i]) != 0) {
 			perror("Thread creation");
+			for (int j = 0; j < i; j++) {
+				pthread_join(threads[j], NULL);
+			}
 			free(arr);
 			return 1;
 		}
 	}
 
 	int max = 0;
-	int max_partial = 0;
 	for (int i = 0; i < THREAD_COUNT; i++) {
-		pthread_join(threads[i], (void **)&max_partial);
-		if (max_partial > max) max = max_partial;
+		pthread_join(threads[i], NULL);
+		if (data[i].partial_max > max) max = data[i].partial_max;
 	}
 	clock_gettime(CLOCK_MONOTONIC, &end);
 	double time = (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1e9;

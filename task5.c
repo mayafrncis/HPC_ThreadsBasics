@@ -21,6 +21,7 @@ int main() {
 		thread_ids[i] = i + 1;
 		if (pthread_create(&threads[i], NULL, worker, &thread_ids[i]) != 0) {
 			perror("Thread creation\n");
+			for (int j = 0; j < i; j++) pthread_join(threads[j], NULL);
 			return 1;
 		}
 	}
